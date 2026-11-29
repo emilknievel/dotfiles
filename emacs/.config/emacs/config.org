@@ -2172,7 +2172,6 @@ Display the current date and time on the mode line.
                      ))
        ))
 
-    (orderless-component-separator 'orderless-escapable-split-on-space)
     (orderless-matching-styles
      '(orderless-literal
        orderless-prefixes
