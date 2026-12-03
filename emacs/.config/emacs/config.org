@@ -351,7 +351,7 @@ Official evil integration for the ghostel terminal. Ghostel buffers start in ins
     "Kill up to, but not including ARGth occurrence of CHAR." t)
 
   (global-set-key (kbd "M-/") 'hippie-expand)
-  (global-set-key (kbd "C-x C-b") 'ibuffer)
+  (global-set-key (kbd "C-x C-b") 'bufferlo-ibuffer)
   (global-set-key (kbd "M-z") 'zap-up-to-char)
 
   (global-set-key (kbd "C-s") 'isearch-forward-regexp)
@@ -435,8 +435,8 @@ General provides a more convenient, unified interface for binding keys in Emacs.
     (my-leader-keys
       ;; buffers
       "b" '(nil :wk "buffers")
-      "b b" 'switch-to-buffer
-      "b B" 'ibuffer
+      "b b" 'bufferlo-switch-to-buffer
+      "b B" 'bufferlo-ibuffer
       "b c" 'consult-buffer
       "b X" 'scratch-buffer
       "b d" 'kill-current-buffer
@@ -4540,6 +4540,22 @@ Source: https://vannilla.org/write/1778277936/article.html.
   ;; Show recursion depth in minibuffer prompt during recursive use of the
   ;; minibuffer.
   (minibuffer-depth-indicate-mode 1)
+#+end_src
+
+*** Buffer separation
+
+#+begin_src emacs-lisp
+  (use-package bufferlo
+    :ensure t
+    :init
+    ;; must be set before the mode is enabled
+    (setopt bufferlo-prefer-local-buffers 'tabs)
+    ;; keep the current buffer out of new tabs
+    (setopt tab-bar-new-tab-choice "*scratch*")
+    (bufferlo-mode))
+
+  (with-eval-after-load 'consult
+    (setopt consult-buffer-list-function #'bufferlo-local-buffers))
 #+end_src
 
 ** Compilation
