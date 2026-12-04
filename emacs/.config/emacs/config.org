@@ -4552,7 +4552,12 @@ Source: https://vannilla.org/write/1778277936/article.html.
     (setopt bufferlo-prefer-local-buffers 'tabs)
     ;; keep the current buffer out of new tabs
     (setopt tab-bar-new-tab-choice "*scratch*")
-    (bufferlo-mode))
+    (bufferlo-mode)
+    :config
+    ;; kill the tab's own buffers when closing it
+    (keymap-global-set "<remap> <tab-close>" #'bufferlo-tab-close-kill-buffers)
+    ;; the close button bypasses the remap
+    (setopt tab-bar-close-button-show nil))
 
   (with-eval-after-load 'consult
     (setopt consult-buffer-list-function #'bufferlo-local-buffers))
