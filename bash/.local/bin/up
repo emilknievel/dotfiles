@@ -477,11 +477,30 @@ fi
 
 if command -v dnf >/dev/null 2>&1; then
 	RESTART=no
-	if ! dnf needs-restarting -r &>/dev/null; then
+	reasons=""
+	# Exit 1 is the recommendation; its explanation on stdout goes to the log.
+	# Any other failure also says yes: not knowing is no reason to skip it.
+	status=0
+	dnf needs-restarting -r >"$TMP/needs-restarting" 2>>"$LOG" || status=$?
+	cat "$TMP/needs-restarting" >>"$LOG"
+	if ((status == 1)); then
 		RESTART=yes
+		reasons="dnf recommends it"
+	elif ((status)); then
+		RESTART=yes
+		reasons="dnf check failed, see the log"
 	fi
-	printf "\nNEEDS RESTARTING?...%s\n" "$RESTART"
-	printf '\nNEEDS RESTARTING?...%s\n' "$RESTART" >>"$RECAP"
+	# dnf goes by packages updated since boot, so it misses a kernel
+	# installed earlier that did not become the one booted (an interrupted
+	# install, an older entry picked in the boot menu).
+	running=$(uname -r)
+	newest=$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' 2>>"$LOG" | sort -V | tail -n 1) || true
+	if [[ -n $newest && $newest != "$running" ]]; then
+		RESTART=yes
+		reasons="${reasons:+$reasons; }kernel $newest installed, $running running"
+	fi
+	printf '\nNEEDS RESTARTING?...%s\n' "$RESTART${reasons:+ ($reasons)}"
+	printf '\nNEEDS RESTARTING?...%s\n' "$RESTART${reasons:+ ($reasons)}" >>"$RECAP"
 fi
 
 save_recap
