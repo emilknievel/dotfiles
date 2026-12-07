@@ -209,6 +209,46 @@ took() {
 	printf '%dm%02ds' $((d / 60)) $((d % 60))
 }
 
+# Did the last DNF transaction finish? A reset mid-transaction leaves it
+# "Started" in the history (finished ones are "Ok"). The command line is cut
+# short: akmods installs with a path as long as its arguments.
+unfinished_transaction() {
+	local last
+	last=$(dnf history info 2>>"$LOG" | awk -F': ' '
+		/^Transaction ID/ { id = $2 }
+		/^Status/ { status = $2 }
+		/^Description/ { desc = $2 }
+		END { print id "\t" status "\t" substr(desc, 1, 60) }
+	')
+	[[ $last == [0-9]*$'\t'* && $last != *$'\tOk'* ]] || return 1
+	printf 'DNF transaction %s (%s) did not complete\n' "${last%%$'\t'*}" "${last##*$'\t'}"
+}
+
+# kernel-install (initramfs, boot entry) runs from kernel-core's
+# post-transaction scriptlet, so rpm does not verify its output. Interrupted
+# by a reset, it leaves a kernel that rpm and dnf count as installed although
+# it cannot boot, and nothing retries it. Reads only what a user can see; the
+# fix needs root, so it is reported and left to the user.
+kernel_install_issues() {
+	local kver marker
+	# Not readable (e.g. /boot private to root): nothing to report.
+	[[ -d /boot && -x /boot ]] || return 0
+	for kver in $(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' 2>/dev/null); do
+		if [[ ! -s "/boot/initramfs-$kver.img" ]]; then
+			printf '  kernel %s has no initramfs\n    fix: sudo kernel-install add %s /usr/lib/modules/%s/vmlinuz\n' "$kver" "$kver" "$kver"
+		fi
+	done
+	# What the interrupted run leaves behind: kernel-core's installing marker
+	# (removed again when its post-transaction scriptlet starts), the flag for
+	# a dracut still owed, kernel-install's staging directory.
+	for marker in /var/lib/rpm-state/kernel/installing_core_* \
+		/var/lib/rpm-state/kernel/need_to_run_dracut_* /var/tmp/kernel-install.staging.*; do
+		if [[ -e $marker ]]; then
+			printf '  leftover %s\n' "$marker"
+		fi
+	done
+}
+
 # Clean the log (strip progress-bar noise: \r and ANSI escapes), append
 # failures, and persist the recap to the state dir. Runs on normal
 # completion and on interrupt, so Ctrl-C keeps a partial recap.
@@ -228,6 +268,11 @@ trap 'save_recap; printf "\ninterrupted; partial recap saved to %s\n" "$STATE_DI
 printf "===================\nUPGRADING PACKAGES:\n===================\n"
 
 if command -v dnf >/dev/null 2>&1; then
+	# Asked before this run's own transaction pushes it off the top of the
+	# history.
+	if last=$(unfinished_transaction); then
+		printf '\nDNF (earlier transaction):\n  %s\n' "$last" >>"$RECAP"
+	fi
 	if ask "Run DNF upgrade?"; then
 		printf "\n====\nDNF:\n====\n"
 		t0=$SECONDS
@@ -248,6 +293,22 @@ if command -v dnf >/dev/null 2>&1; then
 		changed DNF dnf "  (took $(took "$t0"))"
 	else
 		skip DNF
+	fi
+
+	# Checked whether or not the upgrade ran: the damage from an earlier
+	# interrupted run is there either way.
+	kissues=$(kernel_install_issues)
+	{
+		printf '\nKERNELS:\n'
+		if [[ -n $kissues ]]; then
+			printf '%s\n' "$kissues"
+			printf '  (a kernel install was interrupted)\n'
+		else
+			printf '  (every installed kernel has an initramfs)\n'
+		fi
+	} >>"$RECAP"
+	if [[ -n $kissues ]]; then
+		printf 'kernel install interrupted (see KERNELS)\n' >>"$FAILURES"
 	fi
 fi
 
