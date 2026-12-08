@@ -616,42 +616,9 @@ Modal editing that doesn't conflict with Emacs bindings. Inspired by Kakoune.
        '("'" . repeat)
        '("<escape>" . my-meow-terminal-escape)))
     :config
-    (defun my-meow-restore-indicator ()
-      "Install the meow modeline indicator unless doom-modeline provides one.
-  doom-modeline is toggled manually: enabled, its modals segment shows
-  the meow state natively; disabled, it writes the stock
-  `mode-line-format' into the default value and into every buffer,
-  dropping this indicator again.  Hooked on both
-  `meow-global-mode-hook' and `doom-modeline-mode-hook'.
-  `meow-setup-indicator' only prepends to the default value, which
-  existing buffers with a buffer-local format ignore, so those are
-  fixed up here as well."
-      (when (and meow-global-mode
-                 (not (bound-and-true-p doom-modeline-mode)))
-        (meow-setup-indicator)
-        (dolist (buffer (buffer-list))
-          (with-current-buffer buffer
-            ;; A nil local value means the buffer shows the default,
-            ;; which `meow-setup-indicator' has already fixed.
-            (when (and (local-variable-p 'mode-line-format)
-                       mode-line-format
-                       (not (member '(:eval (meow-indicator))
-                                    mode-line-format)))
-              (setq mode-line-format
-                    (cons '(:eval (meow-indicator))
-                          mode-line-format)))))))
-
-    (defun my-meow-view-state (&rest _)
-      "Switch Meow state to match `view-mode' in the current buffer.
-  Runs from `view-mode-hook' on enable and from advice on
-  `view-mode-exit', the single funnel for every View-mode exit path
-  \(View-exit, View-quit, View-quit-all, View-leave).  The
-  `local-variable-p' guard skips buffers where view-mode was never
-  on, e.g. whatever becomes current after View-quit kills the
-  buffer."
-      (when (and (bound-and-true-p meow-global-mode)
-                 (local-variable-p 'view-mode))
-        (meow--switch-state (if view-mode 'motion 'normal))))
+    (defun my-meow-view-state ()
+      "Use motion state while `view-mode' is on."
+      (if view-mode (meow-motion-mode 1) (meow-normal-mode 1)))
 
     (defun my-meow-terminal-escape ()
       "Pass <escape> on to the major mode after Meow has left insert state.
@@ -677,11 +644,10 @@ Modal editing that doesn't conflict with Emacs bindings. Inspired by Kakoune.
           (setq-local meow-expand-exclude-mode-list (list major-mode))
         (kill-local-variable 'meow-expand-exclude-mode-list)))
 
-    (advice-add 'view-mode-exit :after #'my-meow-view-state)
     (meow-setup)
     (meow-global-mode 1)
+    (setq-default mode-line-front-space '(:eval (meow-indicator)))
     :hook ((buffer-face-mode . my-meow-expand-hints-by-pitch)
-           ((meow-global-mode doom-modeline-mode) . my-meow-restore-indicator)
            (view-mode . my-meow-view-state)))
 #+end_src
 
@@ -1899,19 +1865,6 @@ Install the icons with ~M-x nerd-icons-install-fonts~.
 #+end_src
 
 *** Mode line
-
-**** Doom modeline
-
-=doom-modeline= provides a fancy, icon-rich mode line.
-
-#+begin_src emacs-lisp
-  (use-package doom-modeline
-    :ensure t
-    :after nerd-icons
-    :custom
-    ;; Render minor modes through the minions menu instead of listing each one.
-    (doom-modeline-minor-modes t))
-#+end_src
 
 **** Buffer name dimming
 
