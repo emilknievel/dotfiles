@@ -1875,35 +1875,6 @@ Install the icons with ~M-x nerd-icons-install-fonts~.
 
 *** Mode line
 
-**** Buffer name dimming
-
-Make the buffer name bold in the selected window and quiet in unselected ones, by rendering =mode-line-buffer-identification= state-aware. This is applied only while a batppuccin theme is active; other themes keep the stock =mode-line-buffer-id= in both states. The inactive face inherits =mode-line-inactive=, so it follows the theme's own muted color.
-
-#+begin_src emacs-lisp
-  (defun my-batppuccin-active-p ()
-    "Whether a batppuccin theme is the current one."
-    (and-let* ((theme (car custom-enabled-themes)))
-      (string-prefix-p "batppuccin-" (symbol-name theme))))
-
-  (defface my-mode-line-buffer-id-inactive
-    '((t (:inherit mode-line-inactive)))
-    "Face for the buffer name in unselected mode lines."
-    :group 'mode-line-faces)
-
-  (defun my-mode-line-buffer-name-face (selected)
-    "Face for the buffer name; SELECTED is the window state."
-    (cond (selected 'mode-line-buffer-id)
-          ((my-batppuccin-active-p) 'my-mode-line-buffer-id-inactive)
-          (t 'mode-line-buffer-id)))
-
-  (setq-default mode-line-buffer-identification
-                '(:eval (propertize
-                         (format "%12s" (buffer-name))
-                         'face (my-mode-line-buffer-name-face
-                                (mode-line-window-selected-p))
-                         'help-echo "Buffer name\nmouse-1: Previous buffer\nmouse-3: Next buffer")))
-#+end_src
-
 **** Display cursor column
 
 #+begin_src emacs-lisp
