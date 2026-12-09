@@ -1783,6 +1783,15 @@ Presets for the =u f p= / =<f7>= menu, built by =my-build-fontaine-presets= from
 
     (setq fontaine-presets (my-build-fontaine-presets))
 
+    (defun my-fit-frame-to-font (&rest _)
+      "Resize the selected frame to the `default-frame-alist' size in the current font."
+      (unless (frame-parameter nil 'fullscreen) ; leave maximized/fullscreen alone
+        (set-frame-size nil
+                        (alist-get 'width default-frame-alist)
+                        (alist-get 'height default-frame-alist))))
+    ;; Added before the first `fontaine-set-preset' so it also runs at startup.
+    (add-hook 'fontaine-set-preset-hook #'my-fit-frame-to-font)
+
     ;; Set the last preset or fall back to desired style from `fontaine-presets'
     ;; (the `regular' in this case).
     (fontaine-set-preset (or (fontaine-restore-latest-preset) 'regular))
