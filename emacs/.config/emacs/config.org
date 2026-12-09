@@ -3014,7 +3014,28 @@ https://www.masteringemacs.org/article/complete-guide-mastering-eshell
       ;; leader prefix for built-in project.el
       "p" '(:keymap project-prefix-map :wk "project"))
     :custom
-    (project-mode-line t))
+    (project-mode-line t)
+    :config
+    (defvar my-project-mode-line-width 30)
+
+    ;; Middle-truncate long names (e.g. worktrees), full name in the tooltip
+    (defun my-project-mode-line-truncate (str)
+      (if-let* ((str)
+                (full (project-name (project-current)))
+                (w (string-width full))
+                ((> w my-project-mode-line-width)))
+          (concat " " (propertize
+                       (let* ((head (/ (1- my-project-mode-line-width) 2))
+                              (tail (- my-project-mode-line-width 1 head)))
+                         (concat (truncate-string-to-width full head)
+                                 "…"
+                                 (truncate-string-to-width full w (- w tail))))
+                       'face project-mode-line-face
+                       'mouse-face 'mode-line-highlight
+                       'help-echo (concat full "\nmouse-1: Project menu")
+                       'local-map project-mode-line-map))
+        str))
+    (advice-add 'project-mode-line-format :filter-return #'my-project-mode-line-truncate))
 #+end_src
 
 [[https://www.patrickdelliott.com/emacs.d/#org0a74aa5][source]]
