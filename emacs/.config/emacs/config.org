@@ -1414,13 +1414,6 @@ Batppuccin paints the active mode line almost the same color as the buffer backg
 #+begin_src emacs-lisp
   (use-package doom-themes
     :ensure t
-    :init
-    ;; NOTE: These two lack a `lexical-binding' cookie upstream and warn on
-    ;; load. Re-check and unskip with:
-    ;;   grep -L lexical-binding ~/.config/emacs/elpaca/builds/doom-themes/*-theme.el
-    ;; TODO: Drop this once upstream ships the cookies.
-    (defconst my-doom-theme-exclusions '(doom-earl-grey doom-nord-aurora)
-      "Doom themes excluded from the random draw.")
     :config
     (doom-themes-org-config)
     :general
@@ -1430,8 +1423,7 @@ Batppuccin paints the active mode line almost the same color as the buffer backg
         :wk "doom"))
     (my-leader-keys "t t D"
       '(:def
-        (lambda () (interactive)
-          (my-load-random-theme-variant "doom-" my-doom-theme-exclusions))
+        (lambda () (interactive) (my-load-random-theme-variant "doom-"))
         :wk "random doom")))
 #+end_src
 
