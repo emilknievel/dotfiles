@@ -1187,16 +1187,13 @@ The active theme is persisted the same way fonts are: ~my-theme~ is a ~defcustom
   problem with the menu bar not using the proper theme if the server was
   loaded with a different theme."
     (with-selected-frame frame
-      (enable-theme (car custom-enabled-themes))
-      (when (string-prefix-p "ef-" (symbol-name
-                                    (car custom-enabled-themes)))
-        (modus-themes-load-theme (car custom-enabled-themes)))
-      (when (string-prefix-p "standard-" (symbol-name
-                                          (car custom-enabled-themes)))
-        (modus-themes-load-theme (car custom-enabled-themes)))
-      (when (string-prefix-p "modus-" (symbol-name
-                                       (car custom-enabled-themes)))
-        (modus-themes-load-theme (car custom-enabled-themes)))))
+      (let ((theme (car custom-enabled-themes)))
+        (enable-theme theme)
+        ;; Modus themes and their derivatives (ef, standard, doric, ...)
+        ;; carry a `:modus-core-palette' property; reload those through
+        ;; `modus-themes-load-theme'.
+        (when (plist-get (get theme 'theme-properties) :modus-core-palette)
+          (modus-themes-load-theme theme)))))
 #+end_src
 
 **** Persisting the theme
